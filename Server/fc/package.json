@@ -1,0 +1,14 @@
+{
+  "name": "panda-license-fc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "熊猫车机互联授权服务（阿里云函数计算 Web 函数 + 表格存储）",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "tablestore": "^5.4.0"
+  }
+}

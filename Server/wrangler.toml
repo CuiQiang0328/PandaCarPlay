@@ -1,0 +1,16 @@
+name = "panda-license"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# 执行 `wrangler d1 create panda-license` 后，把输出的 database_id 填进来
+[[d1_databases]]
+binding = "DB"
+database_name = "panda-license"
+database_id = "4558c44b-7a48-46fe-9506-09b76ac21f09"
+
+[observability]
+enabled = true
+
+# --- 自定义域名（workers.dev 在国内被 DNS 污染，绑自有域名才能连上）---
+# 先把域名 NS 指到 Cloudflare，等 zone 状态变成 active，再取消下面两行注释后 `wrangler deploy`
+# routes = [{ pattern = "api.guodutongxun.com", custom_domain = true }]

@@ -900,12 +900,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                     self?.refreshNetworkAddresses()
                 }
             case .needsSystemSettings(let reason):
-                // 不给「跳系统设置」的入口：这个签名就是切不了，如实告知并把名字复制好。
+                // 这个签名切不了 Wi-Fi（缺「热点配置」能力），只提示用户去手机设置里手动连，
+                // 不再提签名/权限，也不复制到剪贴板——系统 Wi-Fi 列表里没有输入框，复制过去也用不上。
                 self.log(CWL("App 内切 Wi-Fi 失败：{1}", [reason]))
-                self.statusLabel.text = CWL("未能切换到 {1}", [name])
-                UIPasteboard.general.string = name
-                let alert = UIAlertController(title: CWL("没能切换 Wi-Fi"),
-                                              message: CWL("当前签名不允许 App 直接改 Wi-Fi（需要「热点配置」能力）。网络名已复制到剪贴板。"),
+                self.statusLabel.text = CWL("请到手机设置里连接 {1}", [name])
+                let alert = UIAlertController(title: CWL("请手动连接车机热点"),
+                                              message: CWL("打开手机「设置 → 无线局域网」，连接 {1}，连好后回到本 App 继续。", [name]),
                                               preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: CWL("好"), style: .cancel))
                 self.present(alert, animated: true)
@@ -1821,13 +1821,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                                            ReceiverConfiguration.iconSizes.count - 1)].widthMM
     }
 
-    /// 熊猫模式下 CarPlay 的渲染高度按系统版本分开报：
-    /// iOS 16/17 里 500 不是 16 的整数倍，CarPlay 排版会在底部留 4 行零头（状态栏/圆角被压）；
-    /// 报 496（16 的整数倍）时手机端排版是整块对齐的，车机上不再有那 4 行残影。
-    /// iOS 18 起系统按真实高度排版，直接用面板的 500。
-    private var pandaCarPlayHeight: Int {
-        ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 18 ? 496 : 500
-    }
+    /// 熊猫模式下 CarPlay 的渲染高度：统一按车机面板的真实 500 报。
+    /// 以前对 iOS 16/17 报 496（想让 500 的 4 行零头对齐），实测反而让底部 Dock
+    /// 整体被排到 500 那条线以下、被车机裁掉——iOS 16/17 的排版是按上报高度的
+    /// 比例去算 Dock 留白的，少报 4 像素它就多留一截。iOS 18 一直报 500 是正常的，
+    /// 现在两套系统统一按 500 报，零头继续交给 CfmotoOutput 在可视区外延展。
+    private var pandaCarPlayHeight: Int { 500 }
 
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
         if outputMode == .panda {
@@ -1835,7 +1834,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             // 500 高的真实比例渲染，CarPlay 的图标、状态栏、Dock 都按这块排版，触摸坐标 1:1。
             // 500 到 16 的零头由 CfmotoOutput 在下面延展填充，不在可视区里，底部界面不会被裁出屏。
             // 图标大小走毫米，见 pandaIconWidthMM：宽度必须钉死 1024，一动就白动；
-            // 高度只随系统版本在 496 / 500 之间切（见 pandaCarPlayHeight）。
+            // 高度固定 500（见 pandaCarPlayHeight）。
             return DisplayPlan(width: 1024, height: pandaCarPlayHeight, fps: 30, codec: .h264,
                                iconWidthMM: pandaIconWidthMM)
         }

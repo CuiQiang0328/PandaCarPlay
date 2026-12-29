@@ -282,6 +282,8 @@ final class CfmotoOutput {
         // 原来用软件渲染（useSoftwareRenderer）在 30 帧下直接把内存和 CPU 顶满，改成 GPU 渲染。
         private lazy var compositor = CIContext(options: [.cacheIntermediates: false])
         private var scalerPool: CVPixelBufferPool?
+        /// 只在第一次适配时打一条「CarPlay 画面尺寸 → 编码尺寸」，用来核对 iOS 16/17 底部溢出。
+        private var loggedFit = false
         private var scalerPoolKey = ""
         private var lastKeyframe = -Double.infinity
         /// 正常码率（降档前的值），保护期结束后要能还原
@@ -710,6 +712,11 @@ final class CfmotoOutput {
             let sx = CGFloat(width) / source.extent.width
             let sy = CGFloat(shownHeight) / source.extent.height
             let gapY = height - shownHeight
+            if !loggedFit {
+                loggedFit = true
+                onLog("画面适配：CarPlay 送来 \(Int(source.extent.width))×\(Int(source.extent.height))，"
+                      + "编码 \(width)×\(height)，可视 \(shownHeight) 行，纵向缩放 \(String(format: "%.3f", sy))")
+            }
             if abs(sx - sy) <= 0.035 {
                 let scaled = source.transformed(by: CGAffineTransform(scaleX: sx, y: sy))
                 var canvas = scaled.transformed(by: CGAffineTransform(translationX: 0,

@@ -3751,7 +3751,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     /// 这些词一旦出现就是定位故障的关键行，单独留一份，防止被后面的刷屏挤掉。
     private func isKeyLine(_ message: String) -> Bool {
         let markers = ["断开", "重连", "链路", "失败", "超时", "错误", "崩溃", "闪退", "退出", "中断",
-                       "10920", "10921", "10922", "授权", "关闭", "恢复", "暂停", "强制关键帧"]
+                       "10920", "10921", "10922", "授权", "关闭", "恢复", "暂停", "强制关键帧",
+                       // 画面尺寸只在开流时打一次，很容易被滚动日志挤掉，单独留成关键事件。
+                       "自适应画面", "画面适配"]
         return markers.contains { message.localizedCaseInsensitiveContains($0) }
     }
 

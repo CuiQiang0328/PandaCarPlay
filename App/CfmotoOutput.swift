@@ -362,14 +362,15 @@ final class CfmotoOutput {
                     }
                     guard active else { return }
                     onReady()
-                    // 车机把整幅编码画面（512 行）都铺进它的可视区。所以只有一个办法能「整屏铺满
-                    // 又不出补丁带」：编码高度按 16 补齐（500→512），并且把画面整幅拉满 512 行，
-                    // 每一行都是真实像素——不再留 12 行补边，也不再拿最后一行去延展（那就是「修补带」）。
-                    // 代价是纵向被拉伸 2.4%，肉眼基本看不出。
+                    // 车机按它自己报的 500 行 1:1 显示，编码只是为了 4:2:0 补到 16 的整数倍
+                    // （500→512），多出来的 12 行在车机可视区之外。所以画面只能排在协商的
+                    // 500 行里，多出来的行用底边一行延展填满——不能把 500 行整幅拉满 512，
+                    // 那等于把 CarPlay 底部 12 行顶到屏外：iOS 16/17 的 Dock 贴着底边，正好被裁掉；
+                    // iOS 18 的 Dock 底下自带一段留白，才看不出来（实测 iOS 17 底部溢出就是这个）。
                     let size = link.mediaSize
                     encodeWidth = Self.even(size.width)
                     encodeHeight = Self.padded16(size.height)
-                    displayHeight = encodeHeight
+                    displayHeight = min(size.height, encodeHeight)
                     encodeFPS = min(max(15, size.fps), 30)
                     // 清晰度优先：原来按 0.09 bit/pixel 算出来只有 1.5 Mbps（1024×498@30 约 0.098
                     // bit/像素），静态够用，一滑动整屏都在动就会严重糊一下。现在给到 0.22 bit/pixel，
@@ -379,7 +380,7 @@ final class CfmotoOutput {
                     normalBitrate = encodeBitrate
                     mediaReady = true
                     startStallWatchdog()
-                    onLog("\(profile.label)自适应画面：编码 \(encodeWidth)×\(encodeHeight)@\(encodeFPS) 码率 \(encodeBitrate / 1000) kbps（车机协商 \(size.width)×\(size.height)@\(size.fps)，整幅铺满 \(encodeHeight) 行，无补边）")
+                    onLog("\(profile.label)自适应画面：编码 \(encodeWidth)×\(encodeHeight)@\(encodeFPS) 码率 \(encodeBitrate / 1000) kbps（车机协商 \(size.width)×\(size.height)@\(size.fps)，可视 \(displayHeight) 行，其余 \(encodeHeight - displayHeight) 行在可视区外延展填充）")
                     report("仪表已连接，等待 CarPlay 画面…")
                     var first = true
                     // 177 试过「没有新帧就空答」，车机直接黑屏：它每次拉帧收到空就停解码。

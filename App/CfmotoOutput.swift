@@ -382,9 +382,10 @@ final class CfmotoOutput {
                     normalBitrate = encodeBitrate
                     mediaReady = true
                     startStallWatchdog()
-                    let fitNote = displayHeight < encodeHeight
-                        ? "可视 \(displayHeight) 行，其余 \(encodeHeight - displayHeight) 行在可视区外延展填充"
-                        : "整幅铺满 \(encodeHeight) 行（iOS 18+）"
+                    var fitNote = "整幅铺满 \(encodeHeight) 行（iOS 18+，拉伸不超过 2.4%）"
+                    if displayHeight < encodeHeight {
+                        fitNote = "可视 \(displayHeight) 行，其余 \(encodeHeight - displayHeight) 行在可视区外延展填充"
+                    }
                     onLog("\(profile.label)自适应画面：编码 \(encodeWidth)×\(encodeHeight)@\(encodeFPS) 码率 \(encodeBitrate / 1000) kbps（车机协商 \(size.width)×\(size.height)@\(size.fps)，\(fitNote)）")
                     report("仪表已连接，等待 CarPlay 画面…")
                     var first = true

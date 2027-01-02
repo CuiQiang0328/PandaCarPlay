@@ -5,6 +5,9 @@ import UIKit
 import CryptoKit
 
 struct ReceiverConfiguration {
+    /// 熊猫模式下报给 CarPlay 的渲染高度。车机屏只有 498 行的老 1.2 车机也按 500 上报
+    /// （CarPlay 按上报高度排 Dock），所以实际车机屏高由协议协商回报，见 CfmotoOutput。
+    static let pandaCarPlayDisplayHeight = 500
     var name = "熊猫"
     static let discoveryType = "_tds-carkit._tcp."
     var address: String

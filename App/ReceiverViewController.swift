@@ -1826,7 +1826,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     /// 整体被排到 500 那条线以下、被车机裁掉——iOS 16/17 的排版是按上报高度的
     /// 比例去算 Dock 留白的，少报 4 像素它就多留一截。iOS 18 一直报 500 是正常的，
     /// 现在两套系统统一按 500 报，零头继续交给 CfmotoOutput 在可视区外延展。
-    private var pandaCarPlayHeight: Int { 500 }
+    private var pandaCarPlayHeight: Int { ReceiverConfiguration.pandaCarPlayDisplayHeight }
 
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
         if outputMode == .panda {

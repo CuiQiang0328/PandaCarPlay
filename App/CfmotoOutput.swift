@@ -362,17 +362,20 @@ final class CfmotoOutput {
                     }
                     guard active else { return }
                     onReady()
-                    // 车机按它自己报的 500 行 1:1 显示，编码只是为了 4:2:0 补到 16 的整数倍
-                    // （500→512），多出来的 12 行在车机可视区之外。
-                    // iOS 16/17：Dock 贴着底边，必须把画面排在这 500 行里、多出的行用底边一行延展，
-                    //   否则整幅拉满 512 等于把 CarPlay 底部 12 行顶到屏外，Dock 被裁（实测就是这样）。
-                    // iOS 18 起：Dock 底下自带留白，整幅拉满反而看不到补边；要是也按 500 行排，
-                    //   屏上会多出一条 12 行的高延展黑线，所以 18+ 继续走原来的整幅铺满。
+                    // 车机按它自己报的行数 1:1 显示（8 寸报 500，老 1.2 报 498），
+                    // 而我们报给 CarPlay 的高度统一是 500，编码高度再按 16 补齐（→512）。
+                    // 所以只有两种情况：
+                    //   · 车机屏高 = 上报高度（8 寸 500）：整幅拉满编码高度就行，多出的 12 行落在
+                    //     Dock 下方的留白里，看不见，也不会多出一条黑线；
+                    //   · 车机屏高 < 上报高度（1.2 车机 498）：整幅拉满会把 CarPlay 底部（含 Dock）
+                    //     挤出屏外，必须把画面排进车机自己的 498 行，多出的行在可视区外延展填充。
+                    // 判据只看车机屏高，与 iOS 版本无关——之前按 iOS 16/17、18+ 分支，
+                    // 结果 iOS 27 的 1.2 车机（498）被当成 8 寸走整幅铺满，底部又超出了。
                     let size = link.mediaSize
                     encodeWidth = Self.even(size.width)
                     encodeHeight = Self.padded16(size.height)
-                    let iosMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-                    displayHeight = iosMajor < 18 ? min(size.height, encodeHeight) : encodeHeight
+                    let advertisedHeight = ReceiverConfiguration.pandaCarPlayDisplayHeight
+                    displayHeight = size.height < advertisedHeight ? min(size.height, encodeHeight) : encodeHeight
                     encodeFPS = min(max(15, size.fps), 30)
                     // 清晰度优先：原来按 0.09 bit/pixel 算出来只有 1.5 Mbps（1024×498@30 约 0.098
                     // bit/像素），静态够用，一滑动整屏都在动就会严重糊一下。现在给到 0.22 bit/pixel，
@@ -382,7 +385,7 @@ final class CfmotoOutput {
                     normalBitrate = encodeBitrate
                     mediaReady = true
                     startStallWatchdog()
-                    var fitNote = "整幅铺满 \(encodeHeight) 行（iOS 18+，拉伸不超过 2.4%）"
+                    var fitNote = "整幅铺满 \(encodeHeight) 行（车机屏高 \(size.height) = 上报 \(advertisedHeight)）"
                     if displayHeight < encodeHeight {
                         fitNote = "可视 \(displayHeight) 行，其余 \(encodeHeight - displayHeight) 行在可视区外延展填充"
                     }
